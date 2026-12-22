@@ -69,20 +69,31 @@ Add `#(/bin/bash $HOME/.tmux/plugins/tmux-vpn-status/tmux-vpn-status.tmux)` stri
 
 Optionally configure the plugin with:
 
-    set -g @vpn-status-cmd 'your_custom_bash_function'
     set -g @vpn-status-symbol-enable 'true'
     set -g @vpn-status-symbol-color 'yellow'
     set -g @vpn-status-text-color 'yellow'
 
-### Changing the vpn status function
+### Changing the VPN status command
 
-If you need to change the VPN status retrieving function, for example to make it work with another network program, export a shell function like so:
+The plugin runs in a separate Bash process, so a function defined only in
+your interactive shell won't be available. Instead, save an executable
+script as `~/.local/bin/vpn-status` (create the directory if needed).
+It should print the names on one line, or nothing to hide the indicator.
+For example, you can adapt the default command:
 
 ```bash
-function _tmux_vpn_status_cmd_override() {
-  # change the content here, function must print the list on one line
-  nmcli -t -f NAME,TYPE con show --active | awk -F: '($2=="vpn"||$2=="wireguard"){print $1}' | tr "\n" , | rev | cut -d, -f2- | rev
-}
+#!/usr/bin/env bash
+nmcli -t -f NAME,TYPE con show --active |
+  awk -F: '($2=="vpn"||$2=="wireguard"){print $1}' |
+  tr "\n" , | rev | cut -d, -f2- | rev
 ```
 
-Then add `set -g @vpn-status-cmd '_tmux_vpn_status_cmd_override'` in your `tmux.conf` file.
+Run `chmod +x "$HOME/.local/bin/vpn-status"`, then add this line to
+`~/.tmux.conf` and reload the configuration:
+
+```tmux
+set -g @vpn-status-cmd "$HOME/.local/bin/vpn-status"
+```
+
+Use a path without spaces, or use just the script name if it is in the
+tmux server's `PATH`.
